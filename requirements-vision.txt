@@ -1,0 +1,7 @@
+# 视觉识别额外依赖（体积较大，按需安装）
+# GPU 用户请先到 https://pytorch.org 选择与本机 CUDA 匹配的 torch / torchvision 版本
+# 另外还需要 YOLOv5 源码目录，详见 README「视觉识别」章节
+torch>=2.0
+torchvision>=0.15
+opencv-python>=4.8
+ultralytics>=8.0

@@ -1,13 +1,31 @@
+"""项目配置。
+
+所有路径默认相对本仓库根目录解析，均可通过环境变量覆盖，
+因此把仓库 clone 到任意目录后都能直接运行。
+"""
+
 import os
 from pathlib import Path
 
 
-HOST = "127.0.0.1"
-PORT = 8000
+# 服务监听地址（便于容器或局域网部署时覆盖）
+HOST = os.environ.get("WEATHER_HOST") or "127.0.0.1"
+PORT = int(os.environ.get("WEATHER_PORT") or "8000")
+
+# 仓库根目录：weather_ai/config.py 的上两级
 BASE_DIR = Path(__file__).resolve().parent.parent
 STATIC_DIR = BASE_DIR / "static"
-MODEL_PATH = Path(os.environ.get("WEATHER_MODEL_PATH", r"C:\Users\chen\Desktop\weather\weather_ai\best.pt"))
-YOLOV5_DIR = Path(
-    os.environ.get("WEATHER_YOLOV5_DIR", r"C:\Users\chen\Desktop\yolov5\yolov5-master")
-)
 
+
+def _resolve_path(env_name: str, default: Path) -> Path:
+    """读取环境变量中的路径，未设置时回退到仓库内的默认位置。"""
+    return Path(os.environ.get(env_name) or default).expanduser().resolve()
+
+
+# 分类权重随仓库提供，clone 后即可使用
+MODEL_PATH = _resolve_path("WEATHER_MODEL_PATH", BASE_DIR / "weather_ai" / "best.pt")
+
+# YOLOv5 源码目录（提供 models.experimental.attempt_load）。
+# 该第三方源码不包含在本仓库内，默认约定放在 <仓库根目录>/yolov5/；
+# 也可用 WEATHER_YOLOV5_DIR 指向机器上任意位置。
+YOLOV5_DIR = _resolve_path("WEATHER_YOLOV5_DIR", BASE_DIR / "yolov5")

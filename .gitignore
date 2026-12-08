@@ -11,3 +11,6 @@ __pycache__/
 .venv/
 venv/
 
+# YOLOv5 第三方源码（按需 clone 到仓库根目录，不提交）
+/yolov5/
+
