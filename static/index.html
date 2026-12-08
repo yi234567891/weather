@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI 智能天气识别与预警系统</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="aurora aurora-left"></div>
+    <div class="aurora aurora-right"></div>
+
+    <div class="viewport">
+      <div id="scaleFrame" class="scale-frame">
+        <main id="appShell" class="shell">
+          <section class="hero">
+            <div class="hero-copy">
+              <p class="eyebrow">Weather Sentinel</p>
+              <h1>AI 智能天气识别与预警系统</h1>
+              <p class="hero-text">
+                CZJ
+              </p>
+            </div>
+
+            <div class="hero-score panel">
+              <div>
+                <span class="metric-label">综合风险值</span>
+                <strong id="riskScore" class="metric-value">--</strong>
+              </div>
+              <div>
+                <span class="metric-label">识别置信度</span>
+                <strong id="confidence" class="metric-value">--</strong>
+              </div>
+              <div>
+                <span class="metric-label">舒适指数</span>
+                <strong id="comfortIndex" class="metric-value">--</strong>
+              </div>
+            </div>
+          </section>
+
+          <section id="homeView" class="workspace-view active">
+            <div class="overview-grid">
+              <article class="panel overview-card primary-overview">
+                <div class="panel-head">
+                  <h2>系统总览</h2>
+                  <span id="riskPill" class="risk-pill">待分析</span>
+                </div>
+
+                <h3 id="conditionTitle">--</h3>
+                <p id="summaryText" class="summary-text">等待数据加载。</p>
+
+                <div class="status-board compact">
+                  <div>
+                    <span class="metric-label">当前来源</span>
+                    <strong id="sourceText">样例数据</strong>
+                  </div>
+                  <div>
+                    <span class="metric-label">最新接收时间</span>
+                    <strong id="receivedAt">--</strong>
+                  </div>
+                  <div>
+                    <span class="metric-label">设备编号</span>
+                    <strong id="deviceId">--</strong>
+                  </div>
+                </div>
+
+                <div class="home-insight-grid">
+                  <article class="mini-panel">
+                    <div class="mini-panel-head">
+                      <h4>最新预警</h4>
+                      <span>实时摘录</span>
+                    </div>
+                    <div id="homeAlertPreview" class="mini-alert-list"></div>
+                  </article>
+
+                  <article class="mini-panel">
+                    <div class="mini-panel-head">
+                      <h4>风险趋势</h4>
+                      <span>未来窗口</span>
+                    </div>
+                    <div id="homeTimelinePreview" class="mini-timeline-list"></div>
+                  </article>
+
+                  <article class="mini-panel wide">
+                    <div class="mini-panel-head">
+                      <h4>关键指标速览</h4>
+                      <span>核心参数</span>
+                    </div>
+                    <div id="homeMetricPreview" class="metric-cards compact-metric-cards"></div>
+                  </article>
+                </div>
+              </article>
+
+              <article class="panel overview-card">
+                <div class="panel-head">
+                  <h2>模块入口</h2>
+                  <span class="overview-tag">点击进入</span>
+                </div>
+
+                <div class="launcher-grid">
+                  <button class="launcher-card" type="button" data-open-view="serialView">
+                    <strong>串口采集</strong>
+                    <span>连接硬件串口，接收温湿度、风速、雨量等模块采集数据。</span>
+                  </button>
+                  <button class="launcher-card" type="button" data-open-view="visionView">
+                    <strong>视觉识别</strong>
+                    <span>上传天空或现场图片，识别云层、能见度与天气变化趋势。</span>
+                  </button>
+                  <button class="launcher-card" type="button" data-open-view="manualView">
+                    <strong>数据输入</strong>
+                    <span>切换城市样例，或手动录入实时气象参数进行分析。</span>
+                  </button>
+                  <button class="launcher-card" type="button" data-open-view="alertView">
+                    <strong>AI预警中心</strong>
+                    <span>查看预警结果、未来风险窗口与处置建议。</span>
+                  </button>
+                  <button class="launcher-card" type="button" data-open-view="metricsView">
+                    <strong>指标中心</strong>
+                    <span>集中查看天气指标与视觉识别得到的特征指标。</span>
+                  </button>
+                </div>
+
+                <div class="home-side-grid">
+                  <article class="guide-card">
+                    <span class="guide-label">数据模式</span>
+                    <strong id="dataModeText">样例演示</strong>
+                    <p>支持样例数据、串口采集、手动输入和视觉融合。</p>
+                  </article>
+
+                  <article class="guide-card">
+                    <span class="guide-label">串口状态</span>
+                    <strong id="serialStatusText">未连接</strong>
+                    <p>硬件接入后会自动刷新分析结果并同步到预警中心。</p>
+                  </article>
+
+                  <article class="guide-card wide">
+                    <span class="guide-label">视觉状态</span>
+                    <strong id="visionStatusText">等待识别</strong>
+                    <p>上传现场图片后，可提取云层、能见度和强对流特征。</p>
+                  </article>
+                </div>
+              </article>
+            </div>
+          </section>
+
+          <section id="serialView" class="workspace-view">
+            <div class="view-shell">
+              <div class="view-toolbar">
+                <button class="back-button" type="button" data-back-home>返回主界面</button>
+                <div>
+                  <p class="view-eyebrow">Module 01</p>
+                  <h2>串口采集窗口</h2>
+                </div>
+              </div>
+
+              <article class="panel detail-panel">
+                <div class="panel-head">
+                  <h2>串口采集</h2>
+                  <span id="serialPill" class="status-pill idle">未连接</span>
+                </div>
+
+                <div class="field-row">
+                  <label for="serialPort">串口号</label>
+                  <input id="serialPort" type="text" value="COM3" placeholder="例如 COM3" />
+                </div>
+
+                <div class="two-col">
+                  <div class="field-row">
+                    <label for="baudrate">波特率</label>
+                    <input id="baudrate" type="number" value="9600" step="1" />
+                  </div>
+                  <div class="field-row">
+                    <label for="autoRefresh">自动刷新串口数据</label>
+                    <select id="autoRefresh">
+                      <option value="on">开启</option>
+                      <option value="off">关闭</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="actions action-row">
+                  <button id="connectButton" class="primary-button" type="button">连接串口</button>
+                  <button id="disconnectButton" class="ghost-button" type="button">断开串口</button>
+                </div>
+
+                <p id="serialHint" class="inline-hint">
+                  设备每次上报一行 JSON 或 key=value 数据即可，系统会自动接收并进行 AI 分析。
+                </p>
+
+                <div class="status-board">
+                  <div>
+                    <span class="metric-label">采集来源</span>
+                    <strong id="serialSourceTextMirror">样例数据</strong>
+                  </div>
+                  <div>
+                    <span class="metric-label">最新接收时间</span>
+                    <strong id="serialReceivedMirror">--</strong>
+                  </div>
+                  <div>
+                    <span class="metric-label">设备编号</span>
+                    <strong id="serialDeviceMirror">--</strong>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </section>
+
+          <section id="visionView" class="workspace-view">
+            <div class="view-shell">
+              <div class="view-toolbar">
+                <button class="back-button" type="button" data-back-home>返回主界面</button>
+                <div>
+                  <p class="view-eyebrow">Module 02</p>
+                  <h2>视觉识别窗口</h2>
+                </div>
+              </div>
+
+              <div class="detail-grid">
+                <article class="panel detail-panel">
+                  <div class="panel-head">
+                    <h2>图片识别</h2>
+                    <span id="visionPill" class="status-pill idle">等待图片</span>
+                  </div>
+
+                  <div class="field-row">
+                    <label for="visionImage">上传天空或现场图片</label>
+                    <input id="visionImage" type="file" accept="image/*" />
+                  </div>
+
+                  <div id="visionPreview" class="image-preview empty">尚未选择图片</div>
+
+                  <div class="actions action-row">
+                    <button id="visionAnalyzeButton" class="primary-button" type="button">识别图片并融合分析</button>
+                    <button id="visionClearButton" class="ghost-button" type="button">清空图片</button>
+                    <button id="visionToAlertButton" class="ghost-button" type="button">进入AI预警中心</button>
+                  </div>
+
+                  <p id="visionHint" class="inline-hint">
+                    建议上传天空、云层、道路远景或校园环境图片，系统会估算云量、能见度和强对流风险。
+                  </p>
+                </article>
+
+                <article class="panel detail-panel">
+                  <div class="panel-head">
+                    <h2>视觉结论</h2>
+                  </div>
+
+                  <div class="vision-summary-box standalone">
+                    <strong id="visionHeadline">尚未进行视觉识别</strong>
+                    <p id="visionSummary">等待上传图片后开始识别。</p>
+                  </div>
+
+                  <div id="visionMetrics" class="metric-cards"></div>
+                </article>
+              </div>
+            </div>
+          </section>
+
+          <section id="manualView" class="workspace-view">
+            <div class="view-shell">
+              <div class="view-toolbar">
+                <button class="back-button" type="button" data-back-home>返回主界面</button>
+                <div>
+                  <p class="view-eyebrow">Module 03</p>
+                  <h2>数据输入窗口</h2>
+                </div>
+              </div>
+
+              <article class="panel detail-panel">
+                <div class="panel-head">
+                  <h2>监测输入</h2>
+                  <button id="refreshButton" class="ghost-button" type="button">刷新城市样例</button>
+                </div>
+
+                <div class="field-row">
+                  <label for="citySelect">城市样例</label>
+                  <select id="citySelect"></select>
+                </div>
+
+                <form id="weatherForm" class="weather-form">
+                  <div class="field-row">
+                    <label for="cityName">站点名称</label>
+                    <input id="cityName" name="city" type="text" value="北京" />
+                  </div>
+
+                  <div class="field-row">
+                    <label for="deviceName">设备编号</label>
+                    <input id="deviceName" name="device_id" type="text" value="manual-input" />
+                  </div>
+
+                  <div class="two-col">
+                    <div class="field-row">
+                      <label for="temperature">温度 °C</label>
+                      <input id="temperature" name="temperature" type="number" step="0.1" />
+                    </div>
+                    <div class="field-row">
+                      <label for="humidity">湿度 %</label>
+                      <input id="humidity" name="humidity" type="number" step="1" />
+                    </div>
+                    <div class="field-row">
+                      <label for="windSpeed">风速 m/s</label>
+                      <input id="windSpeed" name="wind_speed" type="number" step="0.1" />
+                    </div>
+                    <div class="field-row">
+                      <label for="rainfall">降水 mm</label>
+                      <input id="rainfall" name="rainfall" type="number" step="0.1" />
+                    </div>
+                    <div class="field-row">
+                      <label for="pressure">气压 hPa</label>
+                      <input id="pressure" name="pressure" type="number" step="0.1" />
+                    </div>
+                    <div class="field-row">
+                      <label for="visibility">能见度 m</label>
+                      <input id="visibility" name="visibility" type="number" step="1" />
+                    </div>
+                    <div class="field-row">
+                      <label for="aqi">AQI</label>
+                      <input id="aqi" name="aqi" type="number" step="1" />
+                    </div>
+                    <div class="field-row">
+                      <label for="lightning">雷电风险 %</label>
+                      <input id="lightning" name="lightning_risk" type="number" step="1" />
+                    </div>
+                    <div class="field-row">
+                      <label for="cloudCover">云量 %</label>
+                      <input id="cloudCover" name="cloud_cover" type="number" step="1" />
+                    </div>
+                  </div>
+
+                  <div class="actions">
+                    <button class="primary-button" type="submit">AI分析并生成预警</button>
+                  </div>
+                </form>
+              </article>
+            </div>
+          </section>
+
+          <section id="alertView" class="workspace-view">
+            <div class="view-shell">
+              <div class="view-toolbar">
+                <button class="back-button" type="button" data-back-home>返回主界面</button>
+                <div>
+                  <p class="view-eyebrow">Module 04</p>
+                  <h2>AI预警中心</h2>
+                </div>
+              </div>
+
+              <div class="detail-grid">
+                <article class="panel detail-panel">
+                  <div class="panel-head">
+                    <h2>智能识别结果</h2>
+                  </div>
+                  <div id="alertList" class="alert-list"></div>
+                </article>
+
+                <article class="panel detail-panel">
+                  <div class="panel-head">
+                    <h2>未来风险窗口</h2>
+                  </div>
+                  <div id="timeline" class="timeline-list"></div>
+                </article>
+              </div>
+
+              <article class="panel detail-panel">
+                <div class="panel-head">
+                  <h2>处置建议</h2>
+                </div>
+                <ul id="recommendations" class="recommendation-list"></ul>
+              </article>
+            </div>
+          </section>
+
+          <section id="metricsView" class="workspace-view">
+            <div class="view-shell">
+              <div class="view-toolbar">
+                <button class="back-button" type="button" data-back-home>返回主界面</button>
+                <div>
+                  <p class="view-eyebrow">Module 05</p>
+                  <h2>指标中心</h2>
+                </div>
+              </div>
+
+              <div class="detail-grid">
+                <article class="panel detail-panel">
+                  <div class="panel-head">
+                    <h2>天气关键指标</h2>
+                  </div>
+                  <div id="metricCards" class="metric-cards"></div>
+                </article>
+
+                <article class="panel detail-panel">
+                  <div class="panel-head">
+                    <h2>视觉特征指标</h2>
+                  </div>
+                  <div id="visionMetricsMirror" class="metric-cards"></div>
+                </article>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <template id="metricCardTemplate">
+      <article class="metric-card">
+        <span class="metric-card-label"></span>
+        <strong class="metric-card-value"></strong>
+      </article>
+    </template>
+
+    <script src="/app.js" defer></script>
+  </body>
+</html>

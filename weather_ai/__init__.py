@@ -1,0 +1,2 @@
+"""Weather AI backend package."""
+

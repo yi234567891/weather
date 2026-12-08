@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+
+# IDE / 编辑器
+.idea/
+.vscode/
+
+# 系统 / 环境
+.DS_Store
+*.log
+.venv/
+venv/
+
