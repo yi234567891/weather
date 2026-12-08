@@ -401,6 +401,13 @@
       </div>
     </div>
 
+    <div id="tokenPanel" style="position:fixed;right:16px;bottom:16px;z-index:9999;display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;background:rgba(12,20,18,.92);border:1px solid rgba(140,180,160,.35);color:#e8f1e9;font:12px/1.4 system-ui,sans-serif">
+      <label for="apiTokenInput">API Token</label>
+      <input id="apiTokenInput" type="password" placeholder="未配置可留空" autocomplete="off" style="width:150px;padding:5px 8px;border-radius:6px;border:1px solid rgba(140,180,160,.35);background:#0b1412;color:#e8f1e9;font:inherit" />
+      <button id="apiTokenSave" type="button" style="padding:5px 10px;border-radius:6px;border:1px solid rgba(140,180,160,.35);background:#1d332b;color:#e8f1e9;font:inherit;cursor:pointer">保存</button>
+      <span id="apiTokenHint" style="opacity:.65"></span>
+    </div>
+
     <template id="metricCardTemplate">
       <article class="metric-card">
         <span class="metric-card-label"></span>

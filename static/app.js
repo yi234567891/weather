@@ -282,11 +282,43 @@ function updateAdaptiveScale() {
 }
 
 async function fetchJson(url, options) {
-  const response = await fetch(url, options);
+  const token = localStorage.getItem("weather_api_token") || "";
+  const headers = new Headers(options?.headers || {});
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+  const response = await fetch(url, { ...(options || {}), headers });
   if (!response.ok) {
+    if (response.status === 401) {
+      throw new Error("未授权：请在页面右下角填写 API Token 后重试");
+    }
     throw new Error(`请求失败：${response.status}`);
   }
   return response.json();
+}
+
+function setupTokenPanel() {
+  const input = document.querySelector("#apiTokenInput");
+  const saveButton = document.querySelector("#apiTokenSave");
+  const hint = document.querySelector("#apiTokenHint");
+  if (!input || !saveButton) {
+    return;
+  }
+  input.value = localStorage.getItem("weather_api_token") || "";
+  saveButton.addEventListener("click", () => {
+    const value = input.value.trim();
+    if (value) {
+      localStorage.setItem("weather_api_token", value);
+    } else {
+      localStorage.removeItem("weather_api_token");
+    }
+    if (hint) {
+      hint.textContent = value ? "已保存" : "已清除";
+      setTimeout(() => {
+        hint.textContent = "";
+      }, 2000);
+    }
+  });
 }
 
 function setOfflineMode(enabled) {
@@ -933,4 +965,5 @@ fields.visionToAlertButton.addEventListener("click", () => {
 window.addEventListener("resize", updateAdaptiveScale);
 window.visualViewport?.addEventListener("resize", updateAdaptiveScale);
 
+setupTokenPanel();
 bootstrap().catch(showError);

@@ -12,6 +12,10 @@ from pathlib import Path
 HOST = os.environ.get("WEATHER_HOST") or "127.0.0.1"
 PORT = int(os.environ.get("WEATHER_PORT") or "8000")
 
+# API 鉴权令牌：设置后所有 /api/* 请求需带 Authorization: Bearer <token>。
+# 留空则保持本地原型的开放访问（启动时会打印安全警告）。
+AUTH_TOKEN = (os.environ.get("WEATHER_API_TOKEN") or "").strip()
+
 # 仓库根目录：weather_ai/config.py 的上两级
 BASE_DIR = Path(__file__).resolve().parent.parent
 STATIC_DIR = BASE_DIR / "static"
@@ -29,3 +33,11 @@ MODEL_PATH = _resolve_path("WEATHER_MODEL_PATH", BASE_DIR / "weather_ai" / "best
 # 该第三方源码不包含在本仓库内，默认约定放在 <仓库根目录>/yolov5/；
 # 也可用 WEATHER_YOLOV5_DIR 指向机器上任意位置。
 YOLOV5_DIR = _resolve_path("WEATHER_YOLOV5_DIR", BASE_DIR / "yolov5")
+
+# 历史数据存储位置（SQLite，标准库实现，无需额外依赖）
+DB_PATH = _resolve_path("WEATHER_DB_PATH", BASE_DIR / "data" / "weather.db")
+
+# 预警阈值配置（JSON，修改后无需重启即可生效）
+THRESHOLDS_PATH = _resolve_path(
+    "WEATHER_THRESHOLDS_FILE", BASE_DIR / "weather_ai" / "thresholds.json"
+)

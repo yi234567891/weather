@@ -1,9 +1,97 @@
 from __future__ import annotations
 
+import operator
 from typing import Any
 
 from weather_ai.models import Alert
+from weather_ai.thresholds import load_thresholds
 from weather_ai.utils import clamp, now_string
+
+# 自由文本字段长度上限，避免超长输入撑大叙述文案与数据库记录
+MAX_TEXT_LENGTH = 40
+
+
+# 复合规则支持的关系运算符白名单
+_COMPARATORS = {
+    ">=": operator.ge,
+    "<=": operator.le,
+    ">": operator.gt,
+    "<": operator.lt,
+    "==": operator.eq,
+    "!=": operator.ne,
+}
+
+
+def _match_compound(metrics: dict[str, Any], rule: dict[str, Any]) -> bool:
+    """任一条件组（组内全部满足）即触发该复合规则。"""
+    for group in rule.get("any", []):
+        matched = True
+        for cond in group.get("all", []):
+            compare = _COMPARATORS.get(cond.get("op", ">="))
+            if compare is None:
+                matched = False
+                break
+            try:
+                actual = float(metrics.get(cond["field"], 0))
+                expected = float(cond["value"])
+            except (TypeError, ValueError, KeyError):
+                matched = False
+                break
+            if not compare(actual, expected):
+                matched = False
+                break
+        if matched:
+            return True
+    return False
+
+
+def _match_threshold(metrics: dict[str, Any], rule: dict[str, Any]) -> dict[str, Any] | None:
+    """按 levels 顺序（高等级优先）命中第一个满足的级别。"""
+    field = rule.get("field")
+    try:
+        actual = float(metrics.get(field, 0))
+    except (TypeError, ValueError):
+        return None
+    direction = rule.get("direction")
+    for level in rule.get("levels", []):
+        try:
+            boundary = float(level["threshold"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        hit = actual >= boundary if direction == "gte" else actual <= boundary
+        if hit:
+            return level
+    return None
+
+
+def build_alerts(metrics: dict[str, Any]) -> list[Alert]:
+    """按 thresholds.json 配置生成预警；配置损坏时回退内置默认值。"""
+    config = load_thresholds()
+    alerts: list[Alert] = []
+    for code, rule in config.items():
+        if not isinstance(rule, dict):
+            continue
+        kind = rule.get("type")
+        matched: dict[str, Any] | None = None
+        if kind == "threshold":
+            matched = _match_threshold(metrics, rule)
+        elif kind == "compound" and _match_compound(metrics, rule):
+            matched = rule.get("result")
+        if not isinstance(matched, dict):
+            continue
+        try:
+            alerts.append(
+                Alert(
+                    code,
+                    matched["title"],
+                    matched["level"],
+                    matched["score"],
+                    matched["detail"],
+                )
+            )
+        except (KeyError, TypeError):
+            continue
+    return alerts
 
 
 def risk_tag(level: str) -> str:
@@ -52,9 +140,9 @@ def normalize_payload(payload: dict[str, Any]) -> dict[str, Any]:
     result["cloud_cover"] = clamp(result["cloud_cover"], 0, 100)
     result["lightning_risk"] = clamp(result["lightning_risk"], 0, 100)
     result["visibility"] = max(100, result["visibility"])
-    result["city"] = str(result["city"]).strip() or "未命名站点"
-    result["device_id"] = str(result["device_id"]).strip() or "unknown-device"
-    result["timestamp"] = str(result["timestamp"]).strip() or now_string()
+    result["city"] = (str(result["city"]).strip() or "未命名站点")[:MAX_TEXT_LENGTH]
+    result["device_id"] = (str(result["device_id"]).strip() or "unknown-device")[:MAX_TEXT_LENGTH]
+    result["timestamp"] = str(result["timestamp"]).strip()[:MAX_TEXT_LENGTH] or now_string()
     return result
 
 
@@ -76,56 +164,6 @@ def infer_primary_condition(metrics: dict[str, Any], alerts: list[Alert]) -> str
     if metrics["cloud_cover"] < 35 and metrics["humidity"] < 55:
         return "晴朗干爽"
     return "多云平稳"
-
-
-def build_alerts(metrics: dict[str, Any]) -> list[Alert]:
-    alerts: list[Alert] = []
-    temperature = metrics["temperature"]
-    humidity = metrics["humidity"]
-    wind_speed = metrics["wind_speed"]
-    rainfall = metrics["rainfall"]
-    visibility = metrics["visibility"]
-    aqi = metrics["aqi"]
-    lightning_risk = metrics["lightning_risk"]
-
-    if temperature >= 38:
-        alerts.append(Alert("heatwave", "高温红色预警", "红色", 96, "体感温度极高，建议减少外出并启动防暑应急。"))
-    elif temperature >= 35:
-        alerts.append(Alert("heatwave", "高温橙色预警", "橙色", 84, "中午到傍晚热风险较高，建议避开长时间户外作业。"))
-    elif temperature >= 32:
-        alerts.append(Alert("heatwave", "高温黄色提示", "黄色", 68, "午后热负荷明显上升，建议补水与错峰出行。"))
-
-    if temperature <= -12:
-        alerts.append(Alert("coldwave", "寒潮红色预警", "红色", 94, "低温持续并可能伴随结冰，需加强供暖与交通防滑。"))
-    elif temperature <= -4:
-        alerts.append(Alert("coldwave", "寒潮蓝色预警", "蓝色", 62, "显著降温，请关注老人儿童与设施保温。"))
-
-    if rainfall >= 80:
-        alerts.append(Alert("rainstorm", "暴雨红色预警", "红色", 98, "短时强降水突出，需重点防范积涝和次生灾害。"))
-    elif rainfall >= 50:
-        alerts.append(Alert("rainstorm", "暴雨橙色预警", "橙色", 88, "降雨强度较大，低洼区域与通勤时段风险升高。"))
-    elif rainfall >= 20:
-        alerts.append(Alert("rainstorm", "强降雨黄色预警", "黄色", 72, "局部道路湿滑，建议携带雨具并关注排水点位。"))
-
-    if wind_speed >= 20:
-        alerts.append(Alert("gale", "大风红色预警", "红色", 92, "阵风极强，请固定高空悬挂物并减少高处作业。"))
-    elif wind_speed >= 13:
-        alerts.append(Alert("gale", "大风橙色预警", "橙色", 80, "户外设施和临建需加固，出行注意横风影响。"))
-    elif wind_speed >= 9:
-        alerts.append(Alert("gale", "大风蓝色提示", "蓝色", 56, "体感偏冷，骑行和桥面通行需注意风力变化。"))
-
-    if lightning_risk >= 70 or (rainfall >= 30 and humidity >= 80 and wind_speed >= 10):
-        alerts.append(Alert("thunderstorm", "雷暴大风预警", "橙色", 90, "强对流触发概率高，建议暂停户外集会和涉水活动。"))
-
-    if visibility <= 1000 and humidity >= 90:
-        alerts.append(Alert("fog", "大雾黄色预警", "黄色", 74, "能见度偏低，交通运输和机场运行需关注。"))
-
-    if aqi >= 200:
-        alerts.append(Alert("air", "空气污染橙色预警", "橙色", 82, "空气质量较差，敏感人群应减少室外活动。"))
-    elif aqi >= 150:
-        alerts.append(Alert("air", "空气污染黄色提示", "黄色", 66, "扩散条件一般，建议佩戴口罩并关闭部分外循环。"))
-
-    return alerts
 
 
 def build_timeline(metrics: dict[str, Any], alerts: list[Alert]) -> list[dict[str, Any]]:
