@@ -1,0 +1,23 @@
+# 可选：pip install pre-commit && pre-commit install
+# 首次安装后会自动在 git commit 前跑下列检查
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: trailing-whitespace
+        exclude: \.(pt|db)$
+      - id: end-of-file-fixer
+        exclude: \.(pt|db)$
+      - id: check-yaml
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: ["--maxkb=10240"]
+      - id: debug-statements
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.6.9
+    hooks:
+      - id: ruff
+        # 首次接入建议先本地跑 ruff check . --fix 清理历史问题
+        args: ["--fix"]

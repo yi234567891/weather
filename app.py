@@ -1,9 +1,10 @@
-from weather_ai.serial_service import SerialWeatherReceiver
-from weather_ai.server import run_server
+"""兼容入口：`python app.py`，等价于 `python -m weather_ai`。"""
+
+from weather_ai.__main__ import main
 
 
 def run() -> None:
-    run_server(SerialWeatherReceiver())
+    main()
 
 
 if __name__ == "__main__":

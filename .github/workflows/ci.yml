@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: test (py${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: |
+            pyproject.toml
+            requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -e . --no-deps
+
+      - name: Byte-compile sources
+        run: python -m compileall -q weather_ai app.py tests
+
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Smoke test HTTP server
+        env:
+          WEATHER_PORT: "8123"
+          WEATHER_API_TOKEN: "ci-token"
+          WEATHER_DB_PATH: ${{ runner.temp }}/ci.db
+        run: |
+          python -m weather_ai &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+
+          for _ in $(seq 1 30); do
+            curl -sf http://127.0.0.1:8123/ > /dev/null && break
+            sleep 0.5
+          done
+
+          echo "首页：$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8123/)"
+          echo "无令牌访问 API：$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8123/api/cities)（应为 401）"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8123/api/cities)" = "401"
+
+          curl -sf -H "Authorization: Bearer ci-token" http://127.0.0.1:8123/api/cities > /dev/null
+          curl -sf -X POST \
+            -H "Authorization: Bearer ci-token" \
+            -H "Content-Type: application/json" \
+            -d '{"temperature": 39, "humidity": 70, "wind_speed": 8, "rainfall": 90}' \
+            http://127.0.0.1:8123/api/analyze > /dev/null
+          curl -sf -H "Authorization: Bearer ci-token" http://127.0.0.1:8123/api/history > /dev/null
+          echo "冒烟测试通过：鉴权、分析、历史接口均正常"

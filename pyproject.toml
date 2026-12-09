@@ -1,0 +1,75 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "weather-ai"
+version = "0.2.0"
+description = "气象数据研判 Web 服务：串口/手动录入 + 预警规则引擎 + YOLOv5 天气图像识别"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "yi234567891" }]
+keywords = ["weather", "serial", "yolov5", "http-server", "alert"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Atmospheric Science",
+]
+
+# 与 requirements.txt 保持一致；requirements.txt 保留给部署环境使用
+dependencies = [
+    "pyserial>=3.5",
+    "Pillow>=9.0",
+    "numpy>=1.24",
+]
+
+[project.optional-dependencies]
+# 与 requirements-vision.txt 保持一致，另需自备 YOLOv5 源码目录
+vision = [
+    "torch>=2.0",
+    "torchvision>=0.15",
+    "opencv-python>=4.8",
+    "ultralytics>=8.0",
+]
+dev = [
+    "pytest>=7.4",
+    "ruff>=0.4",
+    "pre-commit>=3.5",
+]
+
+[project.scripts]
+weather-ai = "weather_ai.__main__:main"
+
+[project.urls]
+Homepage = "https://github.com/yi234567891/weather"
+Repository = "https://github.com/yi234567891/weather"
+Issues = "https://github.com/yi234567891/weather/issues"
+
+[tool.setuptools]
+packages = ["weather_ai"]
+
+[tool.setuptools.package-data]
+weather_ai = ["thresholds.json", "best.pt"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+extend-exclude = [".git", "__pycache__", "yolov5", "data"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "I", "UP"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["B011"]

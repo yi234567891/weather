@@ -13,15 +13,19 @@
 
 ```text
 weather/
-├── app.py                      # 启动入口
-├── requirements.txt            # 基础运行依赖
+├── app.py                      # 启动入口（等价于 python -m weather_ai）
+├── pyproject.toml              # 项目元数据、依赖、ruff / pytest 配置
+├── requirements.txt            # 基础运行依赖（部署环境用）
 ├── requirements-vision.txt     # 视觉识别额外依赖（可选）
+├── .github/workflows/ci.yml    # CI：多版本测试 + 接口冒烟
+├── .pre-commit-config.yaml     # 提交前检查（可选启用）
 ├── static/                     # 前端页面
 ├── examples/
 │   └── arduino_serial_sender/  # 示例硬件发送程序
 ├── tests/
 │   └── test_analysis.py        # 单元测试（标准库 unittest）
 ├── weather_ai/
+│   ├── __main__.py             # python -m weather_ai 入口
 │   ├── config.py               # 配置（路径 / 端口 / 鉴权，支持环境变量覆盖）
 │   ├── server.py               # HTTP 服务与路由（含鉴权、请求体限流）
 │   ├── analysis.py             # 预警规则引擎（配置驱动）
@@ -45,7 +49,7 @@ weather/
 git clone https://github.com/yi234567891/weather.git
 cd weather
 python -m pip install -r requirements.txt
-python app.py
+python -m weather_ai        # 等价于 python app.py
 ```
 
 然后访问 <http://127.0.0.1:8000>。
@@ -203,6 +207,20 @@ python -m unittest discover -s tests -v
 ```
 
 `tests/test_analysis.py` 覆盖：输入归一化与边界、各预警阈值分支、复合规则、输出结构、阈值配置与旧规则的一致性（随机差分）、配置热加载与损坏回退、SQLite 读写与容错。全部基于标准库 `unittest`，不依赖串口硬件或视觉模型。
+
+### 开发环境与 CI
+
+项目元数据、依赖、`ruff` 与 `pytest` 配置都收在 `pyproject.toml` 里，`requirements.txt` 保留给部署环境。
+
+```bash
+python -m pip install -e ".[dev]"   # 可编辑安装 + ruff / pytest / pre-commit
+ruff check .                        # 代码检查
+pre-commit install                  # 可选：提交前自动跑格式与冲突检查
+```
+
+安装后也可以直接用控制台命令启动：`weather-ai`。
+
+CI（`.github/workflows/ci.yml`）在每次 push 和 PR 时运行：Python 3.10 / 3.11 / 3.12 / 3.13 四版本矩阵 → 安装依赖 → 字节编译 → 27 个单元测试 → 启动服务做接口冒烟（首页 200、无令牌 401、带令牌可用、分析落库、历史可查）。
 
 ## 示例硬件发送程序
 
